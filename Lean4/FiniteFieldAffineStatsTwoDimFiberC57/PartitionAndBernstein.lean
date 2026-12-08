@@ -442,14 +442,18 @@ theorem thm_cert_5_3 :
 /-! ### 5. Universal Corollaries Over All Prime Powers q -/
 
 def checkUniversalCorollaries : Bool :=
+  let c7d2Drop := qOfNat 49 * (qNorm 6 7 - qNorm 6 7 * qNorm 48 49)
+  let c7d3Drop := qOfNat 49 * (qNorm 6 7 - qNorm 6 7 * qNorm 48 49 * qNorm 342 343)
+  (c7d2Drop == qNorm 6 7) &&
+  (c7d3Drop == qNorm 2346 2401) &&
   qLe (qNorm 11 36) (qNorm 7 16) &&
   qLe (qNorm 11 36) (qNorm 11 28) &&
   qLe (qNorm 11 36) (qNorm 100 125) &&
-  qLe (qNorm 11 36) qOne &&
+  qLe (qNorm 11 36) (qNorm 6 7) &&
   qLe (qNorm 11 28) (qNorm 13 32) &&
   qLe (qNorm 11 28) (qNorm 13 14) &&
-  qLe (qNorm 11 28) qOne &&
-  qLe (qNorm 13 14) qOne
+  qLe (qNorm 11 28) (qNorm 2346 2401) &&
+  qLe (qNorm 13 14) (qNorm 2346 2401)
 
 theorem thm_universal_corollaries : checkUniversalCorollaries = true := by decide
 

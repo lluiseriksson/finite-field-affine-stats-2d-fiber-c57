@@ -2,6 +2,8 @@ import FiniteFieldAffineStatsTwoDimFiberC57.MainTheorems
 
 #print axioms C57.bernstein_cubic_basis_identity_int
 #print axioms C57.cubic_tail_monotone_universal_int
+#print axioms C57.basin_indicator_quadratic_ineq_int
+#print axioms C57.s3_triad_indicator_ineq_int
 #print axioms C57.thm_euler_lower_bounds
 #print axioms C57.theorem_1_quotient_l1_stability
 #print axioms C57.theorem_2_spectra_and_partition_duals

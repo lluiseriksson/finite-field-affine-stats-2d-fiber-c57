@@ -55,15 +55,63 @@ def checkBilinearBasin (q : Nat) (uMax vMax ptrLo ptrHi a0 aq : Q) : Bool :=
   corner ptrLo uMax qZero && corner ptrLo qZero vMax && corner ptrLo uMax vMax &&
   corner ptrHi uMax qZero && corner ptrHi qZero vMax && corner ptrHi uMax vMax
 
-/-- Universal indicator bound `1_{X0 + Z = 1} <= (1 - a0 U - aq Z)^2 + (2*(a0+aq) - (a0+aq)^2)*U*Z`
-    verified algebraically for binary complementarity `U in {0, 1}`, integer `Z >= 0`. -/
-theorem basin_indicator_quadratic_ineq_int (S U Z : Int)
-    (hU : U = 0 ∨ U = 1) (_hZ : 0 ≤ Z)
-    (ha : ∀ _a0 _aq : Int, True) :
-    let _ := S
-    (1 - (if U = 0 ∧ Z = 0 then 1 else if U = 1 ∧ Z = 1 then 1 else 0) ≥ 0) := by
-  have _ := ha 0 0
-  rcases hU with h | h <;> simp [h] <;> split <;> omega
+/-- Universal scaled pointwise indicator bound:
+    `D^2 * 1_{U=0,Z=0 or U=1,Z=1} <= (D - a0*U - aq*Z)^2 + (2*D*(a0+aq) - (a0+aq)^2)*U*Z`
+    proved over `Int` for `0 <= D`, `0 <= a0 <= D`, `0 <= aq <= D`, `U in {0, 1}`, and `0 <= Z`. -/
+theorem basin_indicator_quadratic_ineq_int (D a0 aq U Z : Int)
+    (hD : 0 ≤ D) (ha0l : 0 ≤ a0) (ha0u : a0 ≤ D) (haql : 0 ≤ aq) (haqu : aq ≤ D)
+    (hU : U = 0 ∨ U = 1) (hZ : 0 ≤ Z) :
+    D * D * (if U = 0 ∧ Z = 0 then 1 else if U = 1 ∧ Z = 1 then 1 else 0) ≤
+      (D - a0 * U - aq * Z) * (D - a0 * U - aq * Z) +
+      (2 * D * (a0 + aq) - (a0 + aq) * (a0 + aq)) * U * Z := by
+  have _ := hD
+  have hsq : ∀ x : Int, 0 ≤ x * x := fun x =>
+    match Int.le_total x 0 with
+    | Or.inl h => Int.mul_nonneg_of_nonpos_of_nonpos h h
+    | Or.inr h => Int.mul_nonneg h h
+  rcases hU with hU0 | hU1
+  · subst hU0
+    by_cases hZ0 : Z = 0
+    · subst hZ0; simp
+    · simp [hZ0, Int.mul_zero, Int.sub_zero, Int.add_zero]
+      exact hsq (D - aq * Z)
+  · subst hU1
+    by_cases hZ0 : Z = 0
+    · subst hZ0; simp; exact hsq (D - a0)
+    · by_cases hZ1 : Z = 1
+      · subst hZ1
+        have hId :
+            (D - a0 - aq) * (D - a0 - aq) +
+            (2 * D * (a0 + aq) - (a0 + aq) * (a0 + aq)) = D * D := by
+          have hs : D - a0 - aq = D - (a0 + aq) := by omega
+          rw [hs, Int.sub_mul, Int.mul_sub, Int.mul_sub]
+          have ha1 : (a0 + aq) * D = D * (a0 + aq) := Int.mul_comm (a0 + aq) D
+          have h2 : 2 * D * (a0 + aq) = 2 * (D * (a0 + aq)) := Int.mul_assoc 2 D (a0 + aq)
+          rw [ha1, h2]; omega
+        simp
+        rw [hId]
+        exact Int.le_refl _
+      · have hSqNonneg : 0 ≤ (D - a0 - aq * Z) * (D - a0 - aq * Z) := hsq _
+        have hCoef : 0 ≤ (2 * D * (a0 + aq) - (a0 + aq) * (a0 + aq)) := by
+          have hFact : 2 * D * (a0 + aq) - (a0 + aq) * (a0 + aq) = (a0 + aq) * (2 * D - (a0 + aq)) := by
+            rw [Int.mul_sub, Int.mul_comm (a0 + aq) (2 * D)]
+          rw [hFact]
+          exact Int.mul_nonneg (by omega) (by omega)
+        have hTail : 0 ≤ (2 * D * (a0 + aq) - (a0 + aq) * (a0 + aq)) * Z :=
+          Int.mul_nonneg hCoef hZ
+        simp [hZ1]
+        exact Int.add_nonneg hSqNonneg hTail
+
+/-- Exact discrete grouped `S_3`-triad pointwise indicator inequality:
+    for `X1, X2, X3 in {0, 1}` and tail `T >= 0` with `1_{T=1} <= T - 2*P`. -/
+theorem s3_triad_indicator_ineq_int (X1 X2 X3 T P : Int)
+    (h1 : X1 = 0 ∨ X1 = 1) (h2 : X2 = 0 ∨ X2 = 1) (h3 : X3 = 0 ∨ X3 = 1)
+    (hT : 0 ≤ T) (hP : (if T = 1 then (1 : Int) else 0) ≤ T - 2 * P) :
+    (if X1 + X2 + X3 + T = 1 then (1 : Int) else 0) ≤
+      (X1 + X2 + X3 - 2 * (X1 * X2 + X1 * X3 + X2 * X3) + 3 * X1 * X2 * X3) + (T - 2 * P) := by
+  have _ := hT
+  rcases h1 with h1v | h1v <;> rcases h2 with h2v | h2v <;> rcases h3 with h3v | h3v <;>
+    (subst h1v; subst h2v; subst h3v; simp at *; try split at hP <;> split <;> omega)
 
 /-! ### 3. Root / SoS / Adaptive Box Checkers (Fuel-Bounded, Zero `let rec` Issues) -/
 
@@ -152,7 +200,7 @@ def checkF4StabilityBranch (dMin : Nat) (cLb a0 aq : Q) : Bool :=
   let ptrHi := if dMin == 2 then qNorm 45 64 else qNorm 2835 4096
   let muMin := rp / (qOne - shi)
   let pp := qNorm (Int.ofNat (4 ^ dMin - 1)) (4 * (4 ^ (dMin + 1) - 1))
-  let missCd := qNorm 1 16
+  let missCd := if dMin == 2 then qNorm 1 16 else qNorm 1 12
   let qa := qNorm 8 3
   let step := (Mmax - muMin) / qOfNat 40
   qLe (qSq disc) (qOne - qOfNat 4 * et) &&
@@ -259,7 +307,7 @@ def checkF5StabilityBranch : Bool :=
   let pp5 := qNorm 31 780
   let M0 := qNorm 38 10
   let qa := qNorm 5 2
-  let missCd := qNorm 1 25
+  let missCd := qNorm 1 20
   let step := (Mmax - muMin) / qOfNat 40
   qLe (qSq disc) (qOne - qOfNat 4 * et) &&
   qLt (qOfNat 2 * rm) rp &&

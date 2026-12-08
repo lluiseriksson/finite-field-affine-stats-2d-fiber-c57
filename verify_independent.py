@@ -70,8 +70,8 @@ def check_theorem_1_independent() -> None:
         ("F3_d2", 3, 2, Fraction(1), Fraction(1079, 5000), Fraction(16, 27), Fraction(2, 27), Fraction(16, 27), Fraction(21, 40), Fraction(7, 8)),
         ("F3_d3", 3, 3, Fraction(1), Fraction(1079, 5000), Fraction(5601, 10000), Fraction(1, 9), Fraction(416, 729), Fraction(3, 5), Fraction(7, 8)),
         ("F4_d2", 4, 2, Fraction(8, 9), Fraction(2499, 10000), Fraction(45, 64), Fraction(1, 16), Fraction(45, 64), Fraction(2, 5), Fraction(17, 20)),
-        ("F4_d3", 4, 3, Fraction(8, 9), Fraction(2499, 10000), Fraction(6885, 10000), Fraction(1, 16), Fraction(2835, 4096), Fraction(2, 5), Fraction(17, 20)),
-        ("F5_d3", 5, 3, Fraction(5, 8), Fraction(667, 2000), Fraction(7603, 10000), Fraction(1, 25), Fraction(11904, 15625), Fraction(17, 20), Fraction(31, 40)),
+        ("F4_d3", 4, 3, Fraction(8, 9), Fraction(2499, 10000), Fraction(6885, 10000), Fraction(1, 12), Fraction(2835, 4096), Fraction(2, 5), Fraction(17, 20)),
+        ("F5_d3", 5, 3, Fraction(5, 8), Fraction(667, 2000), Fraction(7603, 10000), Fraction(1, 20), Fraction(11904, 15625), Fraction(17, 20), Fraction(31, 40)),
     ]
     for name, q, d0, cbar, eta0, c_lb, miss_cd, ptr_hi, a0, aq in regimes:
         # Euler lower bound check via finite 15-term partial product
@@ -351,7 +351,83 @@ def indep_2d_fiber_check(q: int, d0: int, K: int, max_x: int, mn: int, md: int, 
     assert got == expected, f"indep 2D fail {(q,d0,K)}: {got} != {expected}"
 
 
+def indep_spectra_checks() -> None:
+    """Independent exhaustive verification of core AG(2..4,3), AG(2..3,4), AG(2,5) (k=5,m=3), and simplex denominators."""
+    # 1. AG(2,3) 512 subsets by direct affine equation evaluation
+    pts23 = [(x, y) for x in range(3) for y in range(3)]
+    lines23 = [(a, b, c) for a, b in [(0, 1), (1, 0), (1, 1), (1, 2)] for c in range(3)]
+    mf23, mh23 = [0] * 10, [0] * 10
+    for m in range(512):
+        sub = [pts23[i] for i in range(9) if (m >> i) & 1]
+        k = len(sub)
+        cnts = [sum(1 for (x, y) in sub if (a * x + b * y) % 3 == c) for (a, b, c) in lines23]
+        n1 = sum(1 for c in cnts if c == 1)
+        if any(c == 3 for c in cnts):
+            mh23[k] = max(mh23[k], n1)
+        else:
+            mf23[k] = max(mf23[k], n1)
+    assert mf23 == [0, 4, 6, 6, 4, 0, 0, 0, 0, 0]
+    assert mh23 == [0, 0, 0, 9, 7, 6, 3, 1, 0, 0]
+
+    # 2. AG(3,3) free k=4..10 (proving non-existence of 10-caps directly)
+    pts33 = [(x, y, z) for x in range(3) for y in range(3) for z in range(3)]
+    norms33 = [v for v in itertools.product((0, 1, 2), repeat=3) if next((z for z in v if z != 0), 0) == 1]
+    dot33 = [[(n[0]*x[0] + n[1]*x[1] + n[2]*x[2]) % 3 for x in pts33] for n in norms33]
+    base33 = {0, 1, 3, 9}
+    rem33 = [p for p in range(27) if p not in base33]
+    line_third33 = [[sum(((6 - pts33[i][c] - pts33[j][c]) % 3) * (3**(2 - c)) for c in range(3)) for j in range(27)] for i in range(27)]
+    cap_max = [0] * 11
+    def dfs33(k: int, idx: int, chosen: list[int], chset: set[int]) -> None:
+        tot = sum(sum(sum(row[p] == d for p in chosen) == 1 for d in (0, 1, 2)) for row in dot33)
+        cap_max[k] = max(cap_max[k], tot)
+        if k == 10:
+            return
+        for j in range(idx, len(rem33)):
+            p = rem33[j]
+            if any(line_third33[p][a] in chset for a in chosen):
+                continue
+            chset.add(p)
+            chosen.append(p)
+            dfs33(k + 1, j + 1, chosen, chset)
+            chosen.pop()
+            chset.remove(p)
+    dfs33(4, 0, [0, 1, 3, 9], set(base33))
+    assert cap_max[10] == 0 and cap_max[4:10] == [16, 15, 10, 8, 8, 9]
+
+    # 3. AG(4,3) free k=6 (66 valid extensions -> max N1 = 35/120)
+    pts43 = [(a, b, c, d) for a in range(3) for b in range(3) for c in range(3) for d in range(3)]
+    norms43 = [v for v in itertools.product((0, 1, 2), repeat=4) if next((z for z in v if z != 0), 0) == 1]
+    dot43 = [[sum(n[i]*x[i] for i in range(4)) % 3 for x in pts43] for n in norms43]
+    b4 = (0, 1, 3, 9, 27)
+    forb4 = set(b4) | {sum(((6 - pts43[b4[i]][c] - pts43[b4[j]][c]) % 3) * (3**(3 - c)) for c in range(4)) for i in range(5) for j in range(i + 1, 5)}
+    rem4 = [p for p in range(81) if p not in forb4]
+    assert len(rem4) == 66
+    mx4f6 = max(sum(sum(sum(row[q] == v for q in b4 + (p,)) == 1 for v in (0, 1, 2)) for row in dot43) for p in rem4)
+    assert mx4f6 == 35
+
+    # 4. AG(2,5) (k=5, m=3) 19 extensions -> drop >= 47/195
+    pts25 = [(x, y) for x in range(5) for y in range(5)]
+    lines25 = [((a, b, c)) for a, b in [(0, 1), (1, 0), (1, 1), (1, 2), (1, 3), (1, 4)] for c in range(5)]
+    profs = set()
+    for p5 in range(6, 25):
+        sub = [pts25[q] for q in (0, 1, 2, 5, p5)]
+        lcnt = [sum(1 for (x, y) in sub if (a * x + b * y) % 5 == c) for (a, b, c) in lines25]
+        if any(c >= 4 for c in lcnt):
+            continue
+        n0 = sum(1 for c in lcnt if c == 0)
+        n1 = sum(1 for c in lcnt if c == 1)
+        mt = max(sum(1 for idx, (a, b, c) in enumerate(lines25) if lcnt[idx] == 1 and (a * x + b * y) % 5 == c) for (x, y) in sub)
+        profs.add((n1, mt, n0))
+    assert profs == {(13, 3, 9), (16, 4, 8)}
+
+    # 5. Exact AG(5,3)/AG(6,3)/AG(7,3) hyperplane counts and simplex denominators (363, 1092, 3279)
+    assert Fraction(6 * 16, 363) <= Fraction(35, 120)
+    assert Fraction(7 * 32, 1092) <= Fraction(29, 120)
+    assert Fraction(8 * 64, 3279) <= Fraction(24, 120)
+
+
 def check_theorem_2_and_3_independent(vzf) -> None:
+    indep_spectra_checks()
     # 1. Cross-check all 46 Partition Duals via iterative generator
     for name, q, d0, mx, dual_dict in [
         ("42f", 4, 2, 12, vzf.PART_42_FREE),
@@ -390,13 +466,117 @@ def check_theorem_2_and_3_independent(vzf) -> None:
     for args in specs17:
         indep_2d_fiber_check(*args)
 
-    # 3. Independently verify de Casteljau / grid positivity of all 45 Bernstein pieces in FINAL_CERTS
+    # 3. Independently verify continuous 17-pt grid, discrete k=0..K0 constraints, tail monotonicity, and Subcase 2b for all 5 regimes
+    t2_indep = vzf.check_2_theorem_2_spectra_and_duals()
     for key, cert in vzf.FINAL_CERTS.items():
-        q, d0, eta0, targ = cert["q"], cert["d0"], cert["eta0"], cert["targ"]
+        q, d0, K0, eta0, lam_min, t_val, targ, s_frac = (
+            cert["q"], cert["d0"], cert["K0"], cert["eta0"], cert["lam_min"], cert["t"], cert["targ"], Fraction(cert["sN"], cert["sD"])
+        )
         m2_lo = Fraction(q**3 - 1, q**3) if d0 == 2 else Fraction(q**4 - 1, q**4)
         m2_hi = m2_lo if d0 == 2 else Fraction(1)
         m3_hi = Fraction((q**3 - 1) * (q**2 - 1), q**5) if d0 == 2 else Fraction(1)
+        d_den = Fraction(q**d0 - 1, q**d0)
+        exc = Fraction(q - 1, q * (q**(d0 + 1) - 1))
+        # Build independent drop tables
+        df = {}
+        dh = {}
+        if key == "3_2":
+            df = {k: Fraction(2, 3) - Fraction(t2_indep["free33"][k], 39) for k in range(10)}
+            dh = {k: (Fraction(2, 3) - Fraction(t2_indep["has33"][k], 39) if k <= 12 else max(vzf.drop_jp(3, k), Fraction(2, 3) - vzf.p1_ub_int_jbs_c56(3, k, 2, None))) for k in range(3, K0 + 1)}
+        elif key == "3_3":
+            ovf = {6: Fraction(3, 8), 7: Fraction(17, 40), 8: Fraction(7, 15), 9: Fraction(53, 120)}
+            ovh = {6: Fraction(7, 24), 7: Fraction(47, 120), 8: Fraction(53, 120), 9: Fraction(1, 2)}
+            df = {k: ovf[k] if k in ovf else (vzf.drop_c56_exact(3, k, 3, 2, min(2, max(2, k - 1)) if k <= 2 else 2) if k <= 5 else max(vzf.drop_jp(3, k), Fraction(2, 3) - vzf.p1_ub_int_jbs_c56(3, k, 3, None))) for k in range(K0 + 1)}
+            dh = {k: ovh[k] if k in ovh else (vzf.drop_c56_exact(3, k, 3, 3, 3) if k <= 5 else max(vzf.drop_jp(3, k), Fraction(2, 3) - vzf.p1_ub_int_jbs_c56(3, k, 3, None))) for k in range(4, K0 + 1)}
+        elif key == "4_2":
+            exf = {4: Fraction(44, 84), 5: Fraction(44, 84), 6: Fraction(48, 84), 7: Fraction(38, 84), 8: Fraction(35, 84)}
+            exh = {5: Fraction(52, 84), 6: Fraction(44, 84), 7: Fraction(40, 84), 8: Fraction(36, 84)}
+            for k in range(K0 + 1):
+                if k in exf:
+                    df[k] = Fraction(3, 4) - exf[k]
+                elif k <= 8:
+                    df[k] = vzf.drop_c56_exact(4, k, 2, 2, min(3, max(2, k - 1)) if k <= 3 else 3)
+                else:
+                    ub = min(Fraction(3, 4) - vzf.drop_jp(4, k), vzf.p1_ub_int_jbs_c56(4, k, 2, None))
+                    if k <= 22:
+                        ub = min(ub, vzf.PART_42_FREE[k][0])
+                    if k in t2_indep["f42_2d"]:
+                        ub = min(ub, t2_indep["f42_2d"][k])
+                    df[k] = Fraction(3, 4) - ub
+            for k in range(5, K0 + 1):
+                if k in exh:
+                    dh[k] = Fraction(3, 4) - exh[k]
+                elif k <= 8:
+                    dh[k] = vzf.drop_c56_exact(4, k, 2, 4, 4)
+                elif k <= 20:
+                    ub = min(Fraction(3, 4) - vzf.drop_jp(4, k), vzf.p1_ub_int_jbs_c56(4, k, 2, None), vzf.PART_42_HAS[k][0])
+                    if k >= 10 and k in t2_indep["f42_2d"]:
+                        ub = min(ub, t2_indep["f42_2d"][k])
+                    dh[k] = Fraction(3, 4) - ub
+                else:
+                    dh[k] = max(vzf.drop_jp(4, k), Fraction(3, 4) - vzf.p1_ub_int_jbs_c56(4, k, 2, None))
+        elif key == "4_3":
+            for k in range(K0 + 1):
+                dc = vzf.drop_c56_exact(4, k, 3, 2, min(3, max(2, k - 1)) if k <= 3 else 3) if k <= 8 else max(vzf.drop_jp(4, k), Fraction(3, 4) - vzf.p1_ub_int_jbs_c56(4, k, 3, None))
+                if 9 <= k <= 22:
+                    dc = max(dc, Fraction(3, 4) - vzf.PART_43[k][0])
+                if k in t2_indep["f43_2d"]:
+                    dc = max(dc, Fraction(3, 4) - t2_indep["f43_2d"][k])
+                df[k] = dc
+            for k in range(5, K0 + 1):
+                if k == 8:
+                    dc = Fraction(3, 4) - Fraction(144, 340)
+                elif k == 9:
+                    dc = Fraction(3, 4) - Fraction(112, 340)
+                elif k <= 8:
+                    dc = vzf.drop_c56_exact(4, k, 3, 4, 4)
+                elif k <= 20:
+                    dc = max(vzf.drop_jp(4, k), Fraction(3, 4) - vzf.PART_43[k][0])
+                else:
+                    dc = max(vzf.drop_jp(4, k), Fraction(3, 4) - vzf.p1_ub_int_jbs_c56(4, k, 3, None))
+                if k in t2_indep["f43_2d"]:
+                    dc = max(dc, Fraction(3, 4) - t2_indep["f43_2d"][k])
+                dh[k] = dc
+        else:
+            for k in range(K0 + 1):
+                dc = Fraction(47, 195) if k == 9 else (vzf.drop_c56_exact(5, k, 3, 2, min(4, max(2, k - 1)) if k <= 4 else 4) if k <= 10 else max(vzf.drop_jp(5, k), Fraction(4, 5) - vzf.p1_ub_int_jbs_c56(5, k, 3, None)))
+                if 11 <= k <= 20:
+                    dc = max(dc, Fraction(4, 5) - vzf.PART_53[k][0])
+                if k in t2_indep["f53_2d"]:
+                    dc = max(dc, Fraction(4, 5) - t2_indep["f53_2d"][k])
+                df[k] = dc
+            for k in range(6, K0 + 1):
+                dc = vzf.drop_c56_exact(5, k, 3, 5, 5) if k <= 10 else max(vzf.drop_jp(5, k), Fraction(4, 5) - vzf.p1_ub_int_jbs_c56(5, k, 3, None))
+                if k in t2_indep["f53_2d"]:
+                    dc = max(dc, Fraction(4, 5) - t2_indep["f53_2d"][k])
+                dh[k] = dc
+
+        # Subcase 2b and low-lambda independent checks
+        aq_full = min(min(df[q + u], dh[q + u]) / u for u in range(1, q + 1))
+        aq_s = aq_full * s_frac
+        ucut = int(vzf.drop_jp(q, 2 * q) // aq_s)
+        bcut = vzf.drop_jp(q, q + ucut)
+        quad = t_val * t_val + q + t_val
+        assert ucut >= q and aq_s * quad < 2 * bcut * t_val
+        assert aq_s * t_val - (aq_s * aq_s * quad) / (4 * bcut) - exc > targ
+        assert lam_min / q <= Fraction(q - 1, q) - targ
+
         for L, R, c0, c1, c2p, c2n, c3n, gam in cert["pieces"]:
+            c2 = c2p - c2n
+            mmin = Fraction(q * (q - 1)) + d_den * L
+            poly_at = lambda kk: c0 + c1 * kk + c2 * kk * max(0, kk - 1) - c3n * kk * max(0, kk - 1) * max(0, kk - 2)
+            assert poly_at(q) - gam <= -exc
+            for k, fk in df.items():
+                if not (key == "3_2" and k >= 10):
+                    assert poly_at(k) <= fk, f"Indep discrete free fail {key} k={k}"
+            for k, dk in dh.items():
+                wu = (1 - Fraction(k - q) / mmin) ** 2 if k - q < mmin else Fraction(0)
+                assert poly_at(k) - gam * wu <= dk, f"Indep discrete has fail {key} k={k}"
+            K1 = K0 + 1
+            assert 2 * c2 - 3 * c3n * (2 * K0 + 1) <= 0
+            assert c1 + 2 * c2 * K1 - 3 * c3n * K1 * (K1 - 1) <= 0
+            assert poly_at(K1) <= vzf.drop_jp(q, K1)
+
             pA = vzf.p_func(q, d0, eta0, m2_hi, L)
             pB = vzf.p_func(q, d0, eta0, m2_hi, R)
             sl = (pB - pA) / (R - L)
@@ -404,7 +584,17 @@ def check_theorem_2_and_3_independent(vzf) -> None:
             a1 = c1 - gam * sl
             a2 = c2p * m2_lo - c2n * m2_hi - c3n * (Fraction(q - 2) - eta0) * m2_hi
             a3 = -c3n * m3_hi
-            # Direct evaluation on 17 grid points in [L, R]
+            # Exact Bernstein cubic coefficients on [L, R] > 0 + 17 grid points
+            h = R - L
+            ta0 = a0 + a1 * L + a2 * L * L + a3 * L * L * L
+            ta1 = h * (a1 + 2 * a2 * L + 3 * a3 * L * L)
+            ta2 = h * h * (a2 + 3 * a3 * L)
+            ta3 = h * h * h * a3
+            b0 = ta0
+            b1 = ta0 + ta1 / 3
+            b2 = ta0 + (2 * ta1) / 3 + ta2 / 3
+            b3 = ta0 + ta1 + ta2 + ta3
+            assert min(b0, b1, b2, b3) > 0, f"Indep Bernstein fail {key} [{L},{R}]: {(b0,b1,b2,b3)}"
             for gi in range(17):
                 x = L + Fraction(gi, 16) * (R - L)
                 px = a0 + a1 * x + a2 * x * x + a3 * x * x * x
@@ -423,9 +613,12 @@ def check_theorem_2_and_3_independent(vzf) -> None:
         if not is_prime_power(q):
             continue
         for d in range(2, 13):
-            # Best known drop * q^2 from Cycles 54-57:
+            # Best known drop * q^2 from Cycles 54-57 (true exact Euler product for q >= 7):
             if q >= 7:
-                drop_q2 = Fraction(1)
+                cq_exact = Fraction(1)
+                for j in range(1, d + 1):
+                    cq_exact *= Fraction(q**j - 1, q**j)
+                drop_q2 = Fraction(q * q) * (Fraction(q - 1, q) - cq_exact)
             elif q == 5 and d == 2:
                 drop_q2 = Fraction(4 * 25, 125)
             elif q == 5 and d >= 3:

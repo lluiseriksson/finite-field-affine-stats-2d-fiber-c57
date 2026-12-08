@@ -240,6 +240,7 @@ def check_f3_stability_branch(d_min: int, c_lb: Fraction, miss_cd: Fraction, a0:
     assert Fraction(1, 3) >= 2 * pp * sig * M1
     assert M1 / 3 - pp * (sig * M1 * M1 - 1) < c_lb
     assert rm * M1 / 3 < c_lb
+    assert rm * Mmax / 3 < c_lb
 
 
 def check_f4_stability_branch(d_min: int, c_lb: Fraction, a0: Fraction, aq: Fraction) -> None:
@@ -259,7 +260,8 @@ def check_f4_stability_branch(d_min: int, c_lb: Fraction, a0: Fraction, aq: Frac
     ptr_hi = Fraction(45, 64) if d_min == 2 else Fraction(2835, 4096)
     verify_bilinear_l1_basin(f"F4(d>={d_min})", 4, d_min, 1 - rp, slo / (1 - slo), c_lb, ptr_hi, a0, aq)
 
-    miss_cd = Fraction(1, 16)
+    # Exact origin-miss P[F cap V = empty] < (q^{d-1}-1)/((q-1)q^d) < 1/(q(q-1)): 3/64 < 1/16 at d=2, < 1/12 for all d>=3
+    miss_cd = Fraction(1, 16) if d_min == 2 else Fraction(1, 12)
     assert miss_cd + (1 - miss_cd) * Fraction(4, 3) * rm < c_lb
     assert Fraction(1) / (16 * sig) < c_lb
 
@@ -301,7 +303,7 @@ def check_f5_stability_branch() -> None:
     shi = rational_root_upper(Fraction(5, 2), eta0, False, 10**4)
     verify_bilinear_l1_basin("F5(d>=3)", 5, 3, 1 - rp, slo / (1 - slo), c_lb, Fraction(11904, 15625), Fraction(17, 20), Fraction(31, 40))
 
-    miss_cd = Fraction(1, 25)
+    miss_cd = Fraction(1, 20)
     assert miss_cd + (1 - miss_cd) * Fraction(5, 4) * rm < c_lb
     assert Fraction(1) / (25 * sig) < c_lb
 
@@ -472,7 +474,7 @@ def exact_ag23_ag33():
         for b in base_f_pts:
             if a != b:
                 forb_f.add(third33[a][b])
-    free_max = {k: 0 for k in range(10)}
+    free_max = {k: 0 for k in range(11)}
     free_max[1] = 13
     for k in (0, 2, 3):
         free_max[k] = 3 * mf23[k]
@@ -483,7 +485,7 @@ def exact_ag23_ag33():
         v = n1_33(mask)
         if v > free_max[k]:
             free_max[k] = v
-        if k == 9:
+        if k == 10:
             return
         for j in range(idx, len(rem_f)):
             p = rem_f[j]
@@ -494,7 +496,9 @@ def exact_ag23_ag33():
             pts.pop()
 
     dfs_f33(4, 0, base_f, [0, 1, 3, 9])
+    assert free_max[10] == 0
     assert [free_max[k] for k in range(10)] == [0, 13, 18, 18, 16, 15, 10, 8, 8, 9]
+    free_max = {k: free_max[k] for k in range(10)}
 
     # Has-line AG(3,3) k=3..12 (dim=2 + dim=3 via stabilizer of {0,1,2} and {3,9})
     has_max = {k: 3 * mh23.get(k, 0) for k in range(3, 13)}
@@ -770,6 +774,8 @@ def check_ag43_and_high_dims_3() -> None:
             in5.remove(p2)
         in5.remove(p1)
     assert mx5f == {7: 80, 8: 66, 9: 55}
+    # Full-dim 6-simplex in AG(5,3) has 6*2^4 = 96, 3*(3^5-1)/2 = 363 hyperplanes
+    assert Fraction(96, 363) <= Fraction(35, 120)
     assert Fraction(80, 363) <= Fraction(29, 120)
     assert Fraction(66, 363) <= Fraction(24, 120)
     assert Fraction(55, 363) <= Fraction(27, 120)
@@ -801,6 +807,8 @@ def check_ag43_and_high_dims_3() -> None:
             if p2 != p1 and orb5h[p2] >= r:
                 mx5h[9] = max(mx5h[9], n1_53(hb5 + (p1, p2)))
     assert mx5h == {7: 80, 8: 68, 9: 56}
+    assert Fraction(80, 363) <= Fraction(33, 120)
+    assert Fraction(68, 363) <= Fraction(27, 120)
     assert Fraction(56, 363) <= Fraction(20, 120)
 
     # AG(6,3) free k=8, 9 & has k=8, 9; AG(7,3) free/has k=9; AG(8,3) free k=9 (analytic weight sum!)
@@ -848,11 +856,19 @@ def check_ag43_and_high_dims_3() -> None:
                 continue
             mx6f9 = max(mx6f9, n1_63_fast(b6 + (p1, p2)))
     assert mx6f8 == 180 and mx6f9 == 144
+    # Full-dim 7-simplex in AG(6,3) has 7*2^5 = 224, total hyperplanes = 3*(3^6-1)/2 = 1092
+    assert Fraction(224, 1092) <= Fraction(29, 120)
+    assert Fraction(180, 1092) <= Fraction(24, 120)
+    assert Fraction(144, 1092) <= Fraction(27, 120)
     hb6 = (0, 1, 2, 3, 9, 27, 81, 243)
     assert n1_63_fast(hb6) == 176
+    assert Fraction(176, 1092) <= Fraction(27, 120)
     assert max(n1_63_fast(hb6 + (p,)) for p in range(729) if p not in hb6) == 144
+    assert Fraction(144, 1092) <= Fraction(20, 120)
 
-    # AG(7,3) free k=9 (S_8 orbits = triples (c0, c1, c2)):
+    # AG(7,3) free k=9 (S_8 orbits = triples (c0, c1, c2)), total hyperplanes = 3*(3^7-1)/2 = 3279:
+    # Full-dim 8-simplex in AG(7,3) has 8*2^6 = 512, 512/3279 <= 24/120
+    assert Fraction(512, 3279) <= Fraction(24, 120)
     norms7 = [v for v in itertools.product((0, 1, 2), repeat=7) if next((z for z in v if z != 0), 0) == 1]
     mx7f9 = 0
     for c0 in range(7):
@@ -871,7 +887,7 @@ def check_ag43_and_high_dims_3() -> None:
                 tot += (c[0] == 1) + (c[1] == 1) + (c[2] == 1)
             mx7f9 = max(mx7f9, tot)
     assert mx7f9 == 400
-    assert Fraction(400, 3240) <= Fraction(27, 120)
+    assert Fraction(400, 3279) <= Fraction(27, 120)
     # AG(7,3) has k=9 unique
     hb7 = [(0,) * 7, (0, 0, 0, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 2)] + [tuple(1 if j == i else 0 for j in range(7)) for i in range(6)]
     tot7h = 0
@@ -880,7 +896,7 @@ def check_ag43_and_high_dims_3() -> None:
         for x in hb7:
             c[sum(n[j] * x[j] for j in range(7)) % 3] += 1
         tot7h += (c[0] == 1) + (c[1] == 1) + (c[2] == 1)
-    assert tot7h == 384 and Fraction(384, 3240) <= Fraction(20, 120)
+    assert tot7h == 384 and Fraction(384, 3279) <= Fraction(20, 120)
 
     # AG(8,3) free k=9 (analytic binomial weight count on 9-simplex):
     tot8 = 0
@@ -1283,7 +1299,7 @@ def p1_ub_int_jbs_c56(q: int, k: int, d0: int, max_empty_per_class=None) -> Frac
     if max_empty == q - 2:
         # greedy only used safely here for d0 == 2, k <= 10 check
         assert d0 == 2
-        best = Fraction(total_h - k * total_dirs, total_h) if False else Fraction(1)
+        best = Fraction(1)
     for t in range(1, min(q, k) + 1):
         rhs = (t + 1) * k * total_dirs - k * (k - 1)
         if t < q - 1 and d0 == 2:
@@ -1677,10 +1693,6 @@ def verify_partition_dual_dict(q: int, d0: int, max_plane_cap, dual_dict: dict) 
             c0 = sum(1 for x in a if x == 0)
             assert c1 - mu_r * q2 + nu_r * c0 <= rhs_max, f"q={q},k={k}: part {a} exceeded rhs_max"
         # p0_lb across dimension thresholds <= d0 + 1
-        p0_lb = max(
-            Fraction(max(0, 1 * q - k), q) if False else Fraction(0),
-            *(Fraction(max(0, (q - 1) * t - k + 1), (q**(t + 1) - 1) // (q - 1)) if False else Fraction(0) for t in range(1)),
-        )
         if q == 4 and d0 == 2:
             p0_lb = max(Fraction(max(0, 4 - k), 4), Fraction(max(0, 7 - k), 20), Fraction(max(0, 10 - k), 84))
             avg_q2 = Fraction(k * (k - 1) * 15, 63)
@@ -1942,24 +1954,31 @@ def verify_cubic_bernstein_cert(name: str, cert: dict, dt_free: list[Fraction], 
 
 def check_universal_corollaries() -> None:
     """Verify exact C57 universal bounds across ALL q >= 3 (d >= 2), ALL q >= 3 (d >= 3), ALL q >= 5 (d >= 3)."""
-    # 1. C55 closed regimes: q=5,d=2 -> 96/125 = (4/5 - 4/125), 4/5 = 4/5 - 1/(q^2)!!
-    assert Fraction(4, 125) >= Fraction(11, 36 * 25)  # 4/125 = 0.032 vs 11/900 = 0.01222
-    # C56 exact regime q >= 7, d >= 2: 1/(q^2)
-    assert Fraction(1, 1) >= Fraction(11, 36)
-    # New q=3 d>=2: 7/(16*9) >= 11/(36*9) since 7/16 = 63/144 > 44/144 = 11/36!
-    assert Fraction(7, 16) >= Fraction(11, 36)
-    # New q=4 d=2: 11/(36*16) = tightest!
-    # New q=4 d>=3: 11/(28*16) > 11/(36*16)
-    assert Fraction(11, 28) >= Fraction(11, 36)
+    # Exact c_q(d, 0) normalized drop for q >= 7:
+    # For d >= 2: q^2 * ((q-1)/q - c_q(d, 0)) >= q^2 * ((q-1)/q - c_q(2, 0)) = (q-1)/q >= 6/7.
+    # For d >= 3: q^2 * ((q-1)/q - c_q(d, 0)) >= q^2 * ((q-1)/q - c_q(3, 0)) = (q-1)/q * (1 + 1/q - 1/q^3) >= 2346/2401 (at q=7).
+    c7_2 = Fraction(6, 7) * Fraction(48, 49)
+    c7_3 = c7_2 * Fraction(342, 343)
+    drop7_d2_q2 = 49 * (Fraction(6, 7) - c7_2)
+    drop7_d3_q2 = 49 * (Fraction(6, 7) - c7_3)
+    assert drop7_d2_q2 == Fraction(6, 7)
+    assert drop7_d3_q2 == Fraction(2346, 2401)
+    assert Fraction(6, 7) > Fraction(11, 28) > Fraction(11, 36)
+    assert Fraction(2346, 2401) > Fraction(13, 14)
+
+    # 1. Universal d >= 2: 11/(36 q^2)
+    assert Fraction(4, 125) >= Fraction(11, 36 * 25)  # q=5, d=2: 4/5 >= 11/36
+    assert Fraction(6, 7) >= Fraction(11, 36)          # q>=7, d>=2
+    assert Fraction(7, 16) >= Fraction(11, 36)         # q=3, d=2
+    assert Fraction(11, 28) >= Fraction(11, 36)        # q=4, d>=3
 
     # 2. Universal d >= 3: 11/(28 q^2)
-    assert Fraction(13, 32) >= Fraction(11, 28)  # q=3: 13/32 = 0.40625 >= 11/28 = 0.39286
-    assert Fraction(11, 28) >= Fraction(11, 28)  # q=4 tightest!
-    assert Fraction(13, 14) >= Fraction(11, 28)  # q=5: 13/14 = 26/28 > 11/28
-    assert Fraction(1, 1) >= Fraction(11, 28)    # q>=7
+    assert Fraction(13, 32) >= Fraction(11, 28)        # q=3, d>=3: 0.40625 >= 0.39286
+    assert Fraction(13, 14) >= Fraction(11, 28)        # q=5, d>=3: 26/28 > 11/28
+    assert Fraction(2346, 2401) >= Fraction(11, 28)    # q>=7, d>=3
 
     # 3. Universal q >= 5, d >= 3: 13/(14 q^2)
-    assert Fraction(13, 14) <= Fraction(1, 1)    # q=5 tightest (0.92857/q^2 < 1/q^2 for q>=7)
+    assert Fraction(13, 14) <= Fraction(2346, 2401)    # q=5 tightest (0.92857/q^2 < 0.97709/q^2 <= c_q(d,0) drop for q>=7, d>=3)
 
 
 def check_3_theorem_3_all_5_regimes(t2: dict) -> None:
@@ -2045,7 +2064,7 @@ def check_3_theorem_3_all_5_regimes(t2: dict) -> None:
             dh42[k] = max(drop_jp(4, k), Fraction(3, 4) - p1_ub_int_jbs_c56(4, k, 2, None))
     verify_cubic_bernstein_cert("4_2", FINAL_CERTS["4_2"], df42, dh42)
 
-    # 4. Regime (4, d>=3) — using sound all-dimension dim<=6 bounds dh43[8]=111/340, dh43[9]=143/340
+    # 4. Regime (4, d>=3) — using sound all-dimension dim<=6 envelopes dh43[8]=144/340, dh43[9]=112/340
     df43 = []
     for k in range(61):
         if k <= 8:

@@ -56,7 +56,7 @@ def main() -> None:
     ax.set_yticks(y)
     ax.set_yticklabels(labels)
     ax.set_xlim(0, 116)
-    ax.set_xlabel("Gap Closed to $c_q(d, 0)$ (%)")
+    ax.set_xlabel(r"Gap Closed to $c_q(d_0, 0)$ (%)")
     ax.set_title("(a) Frontier Gap Closure ($d_0 = 2, 3$)")
     ax.legend(loc="lower right", frameon=True, framealpha=0.92, edgecolor="#cccccc")
     ax.grid(axis="x", linestyle=":", alpha=0.45)
@@ -67,8 +67,13 @@ def main() -> None:
     ax = axes[1]
     qs = [3, 4, 5, 7, 8, 9]
     x_pos = np.arange(len(qs))
-    q2_d2 = [7/16, 11/36, 4*25/125, 1.0, 1.0, 1.0]
-    q2_d3 = [13/32, 11/28, 13/14, 1.0, 1.0, 1.0]
+    q2_d2 = [7/16, 11/36, 4*25/125, 6/7, 7/8, 8/9]
+    q2_d3 = [
+        13/32,
+        11/28,
+        13/14,
+        *[float(q**2 * (Fraction(q - 1, q) - Fraction(q - 1, q) * Fraction(q**2 - 1, q**2) * Fraction(q**3 - 1, q**3))) for q in (7, 8, 9)],
+    ]
 
     w = 0.34
     ax.bar(x_pos - w / 2, q2_d2, width=w, color="#d97724", edgecolor="#7c3d0a", linewidth=0.7, label=r"$d = 2$ (Cycle 57)")
@@ -79,9 +84,8 @@ def main() -> None:
     ax.axhline(13/48, color="#888888", linestyle=":", linewidth=1.0, label=r"C56 Univ.: $13/48 \approx 0.271$")
 
     for i, (v2, v3) in enumerate(zip(q2_d2, q2_d3)):
-        if qs[i] <= 5:
-            ax.text(x_pos[i] - w / 2, v2 + 0.018, f"{v2:.3f}", ha="center", va="bottom", fontsize=6.8, rotation=90)
-            ax.text(x_pos[i] + w / 2, v3 + 0.018, f"{v3:.3f}", ha="center", va="bottom", fontsize=6.8, rotation=90)
+        ax.text(x_pos[i] - w / 2, v2 + 0.018, f"{v2:.3f}", ha="center", va="bottom", fontsize=6.5, rotation=90)
+        ax.text(x_pos[i] + w / 2, v3 + 0.018, f"{v3:.3f}", ha="center", va="bottom", fontsize=6.5, rotation=90)
 
     ax.set_xticks(x_pos)
     ax.set_xticklabels([str(q) for q in qs])
@@ -122,7 +126,7 @@ def main() -> None:
     drop_jp_4 = [(3 * (k - 4) ** 2) / (4 * (3 * k + (k - 4) ** 2)) for k in ks4]
 
     ax.plot(ks4, drop_jp_4, "--", color="#666666", linewidth=1.2, label=r"Jensen--JBS $\Delta_{\mathrm{JP}}(4, k)$")
-    ax.plot(ks4, drop_old_42, "o-", color="#9ab8d3", markersize=4.5, linewidth=1.3, label="1D Partition Dual ($q=4, d=2$)")
+    ax.plot(ks4, drop_old_42, "o-", color="#9ab8d3", markersize=4.5, linewidth=1.3, label="Baseline (1D Dual / Exact / JBS)")
     ax.plot(ks4, drop_new_42, "s-", color="#c02e1d", markersize=4.8, linewidth=1.6, label="2D Fiber Dual ($K=9..14$)")
     ax.fill_between(ks4, drop_old_42, drop_new_42, color="#f4b8ae", alpha=0.45, label="Valley Gain")
 

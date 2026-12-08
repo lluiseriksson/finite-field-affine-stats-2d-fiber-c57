@@ -375,11 +375,9 @@ def checkListAll (xs : List Q) (p : Q → Bool) : Bool :=
 /-! ### 4. Algebraic Ring-Expression Identity Proofs (Zero Axioms) -/
 
 /-- Exact Bernstein cubic basis sum identity `(1-t)^3 + 3t(1-t)^2 + 3t^2(1-t) + t^3 = 1` over `Int`. -/
-theorem bernstein_cubic_basis_identity_int (L w t den : Int) :
+theorem bernstein_cubic_basis_identity_int (t den : Int) :
     let u := den - t
-    (u * u * u + 3 * t * u * u + 3 * t * t * u + t * t * t) = den * den * den ∧
-    (let _unused := L + w; True) := by
-  refine ⟨?_, trivial⟩
+    u * u * u + 3 * t * u * u + 3 * t * t * u + t * t * t = den * den * den := by
   have hsum : den - t + t = den := by omega
   have hcube : (den - t + t) * (den - t + t) * (den - t + t) =
       (den - t) * (den - t) * (den - t) + 3 * t * (den - t) * (den - t) +

@@ -30,7 +30,7 @@ For prime powers $q \ge 3$ and dimensions $d \ge 2$, define $\lambda^*_q(d, 1) :
    ```
 2. **Zero-Dependency Lean 4 Formalization (`Lean4/`)**
    - Uses Lean `v4.31.0` core only (`0 sorry`, `0 warnings`, `0 Classical.choice`, `0 Lean.ofReduceBool`, `0 Lean.trustCompiler`).
-   - Kernel-decides (`by decide`) all algebraic ring identities (`bernstein_cubic_basis_identity_int`, `cubic_tail_monotone_universal_int`), all 5 Stability branches, `AG(2,3)`, `AG(2,4)` has-line, `AG(2,5) (k=5, m=3)` (`drop >= 47/195`), high-dimensional analytical dominance (`AG(8,3)`, `AG(5,4)`, `AG(6,4)`), all 46 Partition Duals, all 45 Bernstein-secant cubics, Subcase 2b tails, and universal corollaries (conditioned explicitly on `CertifiedSpectraAnd2DFiberTables` for high-leaf-count B&B tables dual-verified in Python).
+   - Kernel-verifies (`by decide`) all rational Euler tail bounds, all 5 Stability branch checks, `AG(2,3)`, `AG(2,4)` has-line, `AG(2,5) (k=5, m=3)` (`drop >= 47/195`), analytical multinomial `AG(5,4)`/`AG(6,4)`/`AG(8,3)` checks, all 46 Partition Duals, all 45 Bernstein-secant cubics, Subcase 2b tails, and exact $q \ge 7$ universal inequalities (`6/7` for $d=2$, `2346/2401` for $d \ge 3$), alongside four proved `Int` ring/indicator lemmas (`bernstein_cubic_basis_identity_int`, `cubic_tail_monotone_universal_int`, `basin_indicator_quadratic_ineq_int`, and `s3_triad_indicator_ineq_int`). `CertifiedSpectraAnd2DFiberTables` documents the high-leaf-count exhaustive spectra and 17 2D Fiber B&B searches verified outside Lean by both AST-audited zero-float Python suites.
    ```bash
    cd Lean4
    lake build
