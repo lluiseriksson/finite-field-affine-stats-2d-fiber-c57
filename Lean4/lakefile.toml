@@ -1,0 +1,6 @@
+name = "FiniteFieldAffineStatsTwoDimFiberC57"
+version = "1.0.0"
+defaultTargets = ["FiniteFieldAffineStatsTwoDimFiberC57"]
+
+[[lean_lib]]
+name = "FiniteFieldAffineStatsTwoDimFiberC57"

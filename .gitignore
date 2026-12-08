@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+_tmp_*
+
+# Lean 4 / Lake
+Lean4/.lake/
+Lean4/audit_out.txt
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+paper.pdf
+paper_stamped.pdf
