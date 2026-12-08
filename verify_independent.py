@@ -154,13 +154,7 @@ def check_theorem_1_independent() -> None:
                 Umx = min(rB, rm * MB / rA)
                 if sig * MA * MA > rB * rB + f3_sos(Rmx, Umx):
                     return
-                if check_cd:
-                    var_ub = rB * (1 - rA) + f3_sos(Rmx, Umx) / (MB - rA if MB > rA else Fraction(1))
-                    cant = var_ub / (var_ub + (MA - 1) ** 2)
-                    nt = min(Fraction(1), rm * MB)
-                    if cant < c_lb and c_lb * cant + (1 - c_lb) * nt < c_lb:
-                        return
-                else:
+                if not check_cd:
                     if (MB / 3 - pp * max(Fraction(0), sig * MA * MA - 1) < c_lb) and (rm * MB / 3 < c_lb):
                         return
                 assert d < 22
@@ -310,38 +304,42 @@ def indep_2d_fiber_check(q: int, d0: int, K: int, max_x: int, mn: int, md: int, 
                 return
             if idx == npts:
                 return
-            cap_sum = min(x1, xq) * (npts - idx) if idx > q else (q + 1 - idx) * x1 + (npts - q - 1) * xq
-            if cap_sum < rem:
+            cells = npts - idx
+            row0_left = max(0, (q + 1) - idx)
+            other_left = cells - row0_left
+            if rem > row0_left * x1 + other_left * xq:
                 return
             c1_now = 0
-            c1_rem = [0] * (q + 1)
-            zeros = []
+            cle1 = 0
+            c1_by_cls = [0] * (q + 1)
+            n0r_by_cls = [0] * (q + 1)
             for lid in range(nl):
                 s = lsum[lid]
+                cid = cls_of_line[lid]
+                if s <= 1:
+                    cle1 += 1
                 if s == 1:
                     c1_now += 1
+                    c1_by_cls[cid] += 1
                 elif s == 0:
-                    rem_len = 0
-                    for p in lines_pts[lid]:
-                        if p >= idx:
-                            rem_len += 1
-                    if rem_len > 0:
-                        c1_rem[cls_of_line[lid]] += 1
-                        zeros.append(rem_len)
-            cls_ub = c1_now + sum(c1_rem)
-            zeros.sort()
-            cells = len(zeros)
-            zs = [0] * cells
-            for p, w in enumerate(zeros):
-                zs[p] = q - (1 if w == 1 else 0)
-            zs.sort()
-            mf2_all = sum(1 for s in lsum if s == 1)
+                    if any(p >= idx for p in lines_pts[lid]):
+                        n0r_by_cls[cid] += 1
+            cls_ub = min(cle1, sum(c1_by_cls[c] + min(rem, n0r_by_cls[c]) for c in range(q + 1)))
+            if rem <= cells:
+                mf2_all = 0
+            else:
+                q0, r0 = divmod(rem, cells)
+                mf2_all = r0 * (q0 + 1) * q0 + (cells - r0) * q0 * (q0 - 1)
+            if cls_ub * md - (cf2 + mf2_all) * mn <= Mc:
+                return
+            zs = sorted((sum(1 for l in p2l[p] if lsum[l] == 0) for p in range(idx, npts)), reverse=True)
             pref = 0
             pruned = True
             for k1 in range(min(rem, cells) + 1):
-                if rem - k1 != 1:
+                rem_ge2 = rem - k1
+                if rem_ge2 != 1:
                     ub = min(cls_ub, c1_now + pref)
-                    mf2 = max(mf2_all, rem - k1)
+                    mf2 = max(mf2_all, rem_ge2)
                     if ub * md - (cf2 + mf2) * mn > Mc:
                         pruned = False
                         break
@@ -1300,6 +1298,14 @@ def check_theorem_2_and_3_independent() -> None:
     t2d = {}
     for args in specs17:
         t2d[(args[0], args[1], args[2])] = indep_2d_fiber_check(*args)
+    # Negative soundness checks: fabricated tighter bounds MUST trigger AssertionError
+    for bad_args in [(4, 2, 9, 3, 12, 24, 120, Fraction(32, 84)), (4, 3, 8, 8, 12, 24, 168, Fraction(39, 80))]:
+        rejected = False
+        try:
+            indep_2d_fiber_check(*bad_args)
+        except AssertionError:
+            rejected = True
+        assert rejected, f"Unsound B&B accepted falsified Mc={bad_args[6]}"
 
     # 3. Independently verify continuous 45 Bernstein cubics, discrete k<=K0, tail, Subcase 2b for all 5 regimes
     for key, cert in INDEP_CERTS.items():
