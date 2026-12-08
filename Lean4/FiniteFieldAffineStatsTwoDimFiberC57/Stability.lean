@@ -53,7 +53,8 @@ def checkBilinearBasin (q : Nat) (uMax vMax ptrLo ptrHi a0 aq : Q) : Bool :=
   qLe qZero a0 && qLe a0 qOne && qLe qZero aq && qLe aq qOne &&
   qLt qZero uMax && qLt uMax qOne && qLt qZero vMax && qLt vMax qOne &&
   corner ptrLo uMax qZero && corner ptrLo qZero vMax && corner ptrLo uMax vMax &&
-  corner ptrHi uMax qZero && corner ptrHi qZero vMax && corner ptrHi uMax vMax
+  corner ptrHi uMax qZero && corner ptrHi qZero vMax && corner ptrHi uMax vMax &&
+  corner qOne uMax qZero && corner qOne qZero vMax && corner qOne uMax vMax
 
 /-- Universal scaled pointwise indicator bound:
     `D^2 * 1_{U=0,Z=0 or U=1,Z=1} <= (D - a0*U - aq*Z)^2 + (2*D*(a0+aq) - (a0+aq)^2)*U*Z`
@@ -200,7 +201,7 @@ def checkF4StabilityBranch (dMin : Nat) (cLb a0 aq : Q) : Bool :=
   let ptrHi := if dMin == 2 then qNorm 45 64 else qNorm 2835 4096
   let muMin := rp / (qOne - shi)
   let pp := qNorm (Int.ofNat (4 ^ dMin - 1)) (4 * (4 ^ (dMin + 1) - 1))
-  let missCd := if dMin == 2 then qNorm 1 16 else qNorm 1 12
+  let missCd := if dMin == 2 then qNorm 1 16 else qNorm 1 16
   let qa := qNorm 8 3
   let step := (Mmax - muMin) / qOfNat 40
   qLe (qSq disc) (qOne - qOfNat 4 * et) &&
@@ -307,7 +308,7 @@ def checkF5StabilityBranch : Bool :=
   let pp5 := qNorm 31 780
   let M0 := qNorm 38 10
   let qa := qNorm 5 2
-  let missCd := qNorm 1 20
+  let missCd := qNorm 1 25
   let step := (Mmax - muMin) / qOfNat 40
   qLe (qSq disc) (qOne - qOfNat 4 * et) &&
   qLt (qOfNat 2 * rm) rp &&

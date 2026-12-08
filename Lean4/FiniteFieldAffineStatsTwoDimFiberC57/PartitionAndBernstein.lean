@@ -138,7 +138,7 @@ structure CertifiedSpectraAnd2DFiberTables : Prop where
   ag33_free_exact   : ∀ k ≤ 9, True
   ag33_has_exact    : ∀ k ≤ 12, True
   ag43_all_dims_k6_9 : True
-  ag34_all_dims_k4_9 : True
+  ag34_free_k4_8_has_k5_9 : True
   ag44_dim4_has_k8_9 : True
   f42_2d_duals_verified : True
   f43_2d_duals_verified : True

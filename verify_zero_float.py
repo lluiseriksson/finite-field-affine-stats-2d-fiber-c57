@@ -119,7 +119,7 @@ def verify_bilinear_l1_basin(
     assert 0 < u_max < 1 and 0 < v_max < 1
     A0 = 2 * a0 - a0 * a0
     Aq = 2 * aq - aq * aq
-    for ptr in (ptr_lo, ptr_hi):
+    for ptr in (ptr_lo, ptr_hi, Fraction(1)):
         for (u, v) in ((u_max, Fraction(0)), (Fraction(0), v_max), (u_max, v_max)):
             excess = (
                 ptr * (-A0 * u - Aq * v + (A0 + 2 * Aq) * u * v + aq * aq * v * v)
@@ -260,8 +260,8 @@ def check_f4_stability_branch(d_min: int, c_lb: Fraction, a0: Fraction, aq: Frac
     ptr_hi = Fraction(45, 64) if d_min == 2 else Fraction(2835, 4096)
     verify_bilinear_l1_basin(f"F4(d>={d_min})", 4, d_min, 1 - rp, slo / (1 - slo), c_lb, ptr_hi, a0, aq)
 
-    # Exact origin-miss P[F cap V = empty] < (q^{d-1}-1)/((q-1)q^d) < 1/(q(q-1)): 3/64 < 1/16 at d=2, < 1/12 for all d>=3
-    miss_cd = Fraction(1, 16) if d_min == 2 else Fraction(1, 12)
+    # Exact separating-hyperplane bound P[F cap V = empty] < (q^c-1)/q^{d+1} < 1/q^2 (1/16 at d>=3; 3/64 < 1/16 at d=2)
+    miss_cd = Fraction(1, 16)
     assert miss_cd + (1 - miss_cd) * Fraction(4, 3) * rm < c_lb
     assert Fraction(1) / (16 * sig) < c_lb
 
@@ -303,7 +303,7 @@ def check_f5_stability_branch() -> None:
     shi = rational_root_upper(Fraction(5, 2), eta0, False, 10**4)
     verify_bilinear_l1_basin("F5(d>=3)", 5, 3, 1 - rp, slo / (1 - slo), c_lb, Fraction(11904, 15625), Fraction(17, 20), Fraction(31, 40))
 
-    miss_cd = Fraction(1, 20)
+    miss_cd = Fraction(1, 25)
     assert miss_cd + (1 - miss_cd) * Fraction(5, 4) * rm < c_lb
     assert Fraction(1) / (25 * sig) < c_lb
 

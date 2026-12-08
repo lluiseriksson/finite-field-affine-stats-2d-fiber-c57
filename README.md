@@ -21,9 +21,9 @@ For prime powers $q \ge 3$ and dimensions $d \ge 2$, define $\lambda^*_q(d, 1) :
 
 ## Verification Architecture & Reproducibility
 
-1. **Primary & Independent Zero-Float Stdlib Python Suites (`verify_zero_float.py`, `verify_independent.py`)**
-   - Self-audited via Python `ast` to guarantee zero `float` literals and zero `float(...)` calls (`int`, `Fraction`, `math.isqrt` / bisection only).
-   - Verifies all 5 Quotient-Projection $L^1$ Stability branches (including adaptive Stepped-SoS and $S_3$-triad boxes), all finite-field spectra across every affine dimension ($m \le 6, 7, 8$), all 17 exhaustive 2D Fiber-Profile Dual B&B certificates (`max_x = K` unconstrained for $d_0=3$; `max_x in {3, 4}` for $d_0=2$), all 46 Partition Duals, all 45 Bernstein-secant cubics, Subcase 2b tails, and universal bounds across all prime powers $q \in [3, 200]$.
+1. **Dual Standalone Zero-Float Stdlib Python Suites (`verify_zero_float.py`, `verify_independent.py`)**
+   - Execute completely standalone with zero cross-module imports, each self-audited via Python `ast` to guarantee zero `float` literals and zero `float(...)` calls (`int`, `Fraction`, `math.isqrt` / bisection only).
+   - Both suites independently verify all 5 Quotient-Projection $L^1$ Stability branches (including adaptive Stepped-SoS, $S_3$-triad boxes, finite-$n$ `[c_lb, 1]` basin corners, and $1/q^2$ $c < d$ bounds), all finite-field spectra across `AG(2..8,3)`, `AG(2..6,4)`, and `AG(2,5)`, all 17 exhaustive 2D Fiber-Profile Dual B&B certificates (`max_x = K` unconstrained for $d_0=3$; `max_x in {3, 4}` for $d_0=2$), all 46 Partition Duals, all 45 Bernstein-secant cubics, Subcase 2b tails, and universal bounds across all prime powers $q \in [3, 200]$.
    ```bash
    python3 verify_zero_float.py
    python3 verify_independent.py
